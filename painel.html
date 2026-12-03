@@ -333,7 +333,16 @@ async function loadCloud(){
   MEU_UID=sess.session.user.id;
   let {data:rows}=await sb.from('gas_lojas').select('*').eq('owner_id',MEU_UID).limit(1);
   let loja=rows&&rows[0];
-  if(!loja){ location.href='cadastro.html'; return; }
+  if(!loja){
+    // provisiona a revenda automaticamente pra qualquer conta logada (à prova de falha)
+    const email=sess.session.user.email||'';
+    const nome=(email.split('@')[0]||'Minha Revenda');
+    const slug='revenda-'+Math.random().toString(36).slice(2,7);
+    const novo={brand:{name:nome,sub:'Revenda de água e gás',cor:'#2b8bff',logo:'💧',slug,whatsapp:''},config:{pix:''},seeded:false,produtos:[],clientes:[],vendas:[],compras:[],despesas:[],pedidos:[]};
+    const {data:ins,error:eIns}=await sb.from('gas_lojas').insert({owner_id:MEU_UID,nome,slug,data:novo}).select().single();
+    if(eIns || !ins){ document.body.innerHTML='<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;color:#eef2f8;font-family:system-ui;padding:24px;text-align:center">Não consegui criar sua revenda: '+((eIns&&eIns.message)||'erro')+'<br><br><a href="cadastro.html" style="color:#5ab0ff">Voltar</a></div>'; return; }
+    loja=ins;
+  }
   LOJA_ID=loja.id;
   // trial 7 dias
   const criado=loja.created_at?new Date(loja.created_at):null;
