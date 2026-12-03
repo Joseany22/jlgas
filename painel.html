@@ -1,0 +1,766 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JL Água & Gás — Painel</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
+<style>
+:root{--bg:#0d1117;--surface:#151b26;--surface2:#1b2230;--line:#252d3d;--txt:#eef2f8;--muted:#9aa6bd;--brand:#2b8bff;--brand2:#5ab0ff;--green:#2fbf71;--amber:#e0a21b;--red:#ef5350}
+*{box-sizing:border-box}
+body{margin:0;font-family:Segoe UI,system-ui,Arial,sans-serif;background:var(--bg);color:var(--txt);font-size:15px}
+.wrap{max-width:1180px;margin:0 auto;padding:16px}
+header.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.logo{width:42px;height:42px;border-radius:11px;background:linear-gradient(135deg,var(--brand),var(--brand2));display:flex;align-items:center;justify-content:center;font-size:22px}
+header.top h1{font-size:19px;margin:0}
+header.top p{margin:0;color:var(--muted);font-size:12.5px}
+.tabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:16px}
+.tabs button{background:var(--surface);color:var(--muted);border:1px solid var(--line);border-radius:10px;padding:9px 13px;font-weight:700;cursor:pointer;font-size:13.5px}
+.tabs button.active{background:var(--brand);color:#fff;border-color:var(--brand)}
+.hide{display:none!important}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:15px 16px;position:relative;overflow:hidden}
+.kpi .n{font-size:26px;font-weight:800;line-height:1.1}
+.kpi .l{color:var(--muted);font-size:12.5px;margin-top:5px}
+.kpi .bar{position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--brand)}
+h2{font-size:17px;margin:4px 0 12px}
+h3{font-size:15px;margin:0}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.3px}
+.center{text-align:center}.right{text-align:right}
+.chip{display:inline-block;background:var(--surface2);border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-size:11.5px;color:var(--muted)}
+.chip.g{background:#2fbf7122;color:#7fe0a8;border-color:#2fbf7140}
+.chip.a{background:#2b8bff22;color:#9cc8ff;border-color:#2b8bff40}
+.chip.r{background:#ef535022;color:#ff9b99;border-color:#ef535040}
+.chip.y{background:#e0a21b22;color:#ffd77a;border-color:#e0a21b40}
+.btn{background:var(--surface2);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer;font-size:13.5px}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.green{background:var(--green);border-color:var(--green);color:#06261a}
+.btn.ghost{background:transparent}
+.btn.sm{padding:6px 10px;font-size:12.5px}
+.btn.danger{color:var(--red);border-color:#5a2d2d}
+.toolbar{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+input,select,textarea{background:var(--surface2);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:9px 11px;font-size:14px;font-family:inherit;width:100%}
+.field{margin-bottom:11px}
+.field label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:4px;font-weight:600}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.muted{color:var(--muted)}
+.empty{text-align:center;color:var(--muted);padding:26px 10px}
+.search{max-width:320px}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-start;justify-content:center;padding:24px;z-index:50;overflow:auto}
+.overlay.show{display:flex}
+.modal{background:var(--surface);border:1px solid var(--line);border-radius:16px;max-width:560px;width:100%;margin:auto}
+.modal header{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid var(--line)}
+.modal .body{padding:18px}
+.modal footer{display:flex;gap:9px;padding:14px 18px;border-top:1px solid var(--line)}
+.modal .x{background:none;border:none;color:var(--muted);font-size:22px;cursor:pointer}
+.err{color:var(--red);font-size:13px;min-height:16px;margin-top:4px}
+.pill{display:inline-flex;gap:6px;align-items:center;background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:13px}
+.cartitem{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.tag{font-size:11px;padding:1px 7px;border-radius:6px;font-weight:700}
+.tag.troca{background:#2b8bff22;color:#9cc8ff}.tag.completo{background:#e0a21b22;color:#ffd77a}
+a.lnk{color:var(--brand2);cursor:pointer;font-weight:700;text-decoration:none}
+.foot{color:var(--muted);font-size:12px;text-align:center;margin:18px 0}
+@media(max-width:620px){.row2,.row3{grid-template-columns:1fr}.hide-sm{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="logo" id="brandLogo">💧</div>
+    <div style="flex:1">
+      <h1 id="brandName">JL Água & Gás</h1>
+      <p id="brandSub">Gestão de revenda de água e gás</p>
+    </div>
+    <button class="btn ghost sm" onclick="openConfig()">⚙ Config</button>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button data-tab="painel" class="active" onclick="setTab('painel')">📊 Painel</button>
+    <button data-tab="produtos" onclick="setTab('produtos')">📦 Produtos</button>
+    <button data-tab="venda" onclick="setTab('venda')">🛒 Nova venda</button>
+    <button data-tab="vendas" onclick="setTab('vendas')">🧾 Vendas</button>
+    <button data-tab="entregas" onclick="setTab('entregas')">🚚 Entregas</button>
+    <button data-tab="clientes" onclick="setTab('clientes')">👥 Clientes</button>
+    <button data-tab="financeiro" onclick="setTab('financeiro')">💰 Financeiro</button>
+  </nav>
+
+  <!-- PAINEL -->
+  <section id="tab-painel">
+    <div class="kpis" id="painelKpis"></div>
+    <div class="card">
+      <h2>Vasilhame (controle de cascos)</h2>
+      <div id="painelVasilhame"></div>
+    </div>
+    <div class="card">
+      <h2>⚠️ Estoque baixo</h2>
+      <div id="painelBaixo"></div>
+    </div>
+  </section>
+
+  <!-- PRODUTOS -->
+  <section id="tab-produtos" class="hide">
+    <div class="toolbar">
+      <input class="search" id="qProd" placeholder="🔎 Buscar produto..." oninput="renderProdutos()">
+      <div style="flex:1"></div>
+      <button class="btn ghost" onclick="openEntrada()">📥 Dar entrada (recarga/compra)</button>
+      <button class="btn primary" onclick="openProd()">＋ Novo produto</button>
+    </div>
+    <div class="card" style="padding:0;overflow-x:auto"><table id="tabProd"></table></div>
+  </section>
+
+  <!-- NOVA VENDA -->
+  <section id="tab-venda" class="hide">
+    <div class="row2">
+      <div class="card">
+        <h2>🛒 Montar venda</h2>
+        <input class="search" id="pdvQ" placeholder="🔎 Buscar produto pra adicionar..." oninput="pdvBusca()" style="max-width:100%">
+        <div id="pdvResultados" style="margin-top:10px"></div>
+      </div>
+      <div class="card">
+        <h2>Carrinho</h2>
+        <div id="pdvCart"><div class="empty">Nenhum item ainda.</div></div>
+        <div id="pdvTotais" style="margin-top:10px"></div>
+        <hr style="border:none;border-top:1px solid var(--line);margin:12px 0">
+        <div class="field">
+          <label>Cliente (obrigatório pra fiado e comodato)</label>
+          <select id="pdvCliente" onchange="pdvRender()"></select>
+        </div>
+        <div class="row2">
+          <div class="field"><label>Pagamento</label>
+            <select id="pdvPag" onchange="pdvRender()">
+              <option value="Dinheiro">Dinheiro</option>
+              <option value="PIX">PIX</option>
+              <option value="Cartão">Cartão</option>
+              <option value="Fiado">Fiado (anota na conta)</option>
+            </select>
+          </div>
+          <div class="field"><label>Desconto (R$)</label><input id="pdvDesc" type="number" step="0.01" min="0" value="0" oninput="pdvRender()"></div>
+        </div>
+        <label class="pill" style="width:100%;margin-bottom:10px"><input type="checkbox" id="pdvEntrega" style="width:auto" onchange="pdvRender()"> 🚚 É entrega</label>
+        <div id="pdvEntregaBox" class="hide">
+          <div class="field"><label>Endereço de entrega</label><input id="pdvEndereco" placeholder="Rua, nº, bairro"></div>
+          <div class="row2">
+            <div class="field"><label>Entregador</label><input id="pdvEntregador" placeholder="Nome"></div>
+            <div class="field"><label>Taxa de entrega (R$)</label><input id="pdvTaxa" type="number" step="0.01" min="0" value="0" oninput="pdvRender()"></div>
+          </div>
+        </div>
+        <div class="err" id="pdvErr"></div>
+        <button class="btn green" style="width:100%;padding:13px" onclick="finalizarVenda()">✅ Finalizar venda</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- VENDAS -->
+  <section id="tab-vendas" class="hide">
+    <div class="toolbar">
+      <input class="search" id="qVendas" placeholder="🔎 Buscar por cliente..." oninput="renderVendas()">
+      <div style="flex:1"></div>
+      <span class="muted" id="vendasResumo"></span>
+    </div>
+    <div class="card" style="padding:0;overflow-x:auto"><table id="tabVendas"></table></div>
+  </section>
+
+  <!-- ENTREGAS -->
+  <section id="tab-entregas" class="hide">
+    <h2>🚚 Entregas</h2>
+    <div id="entregasBox"></div>
+  </section>
+
+  <!-- CLIENTES -->
+  <section id="tab-clientes" class="hide">
+    <div class="toolbar">
+      <input class="search" id="qCli" placeholder="🔎 Buscar cliente..." oninput="renderClientes()">
+      <div style="flex:1"></div>
+      <button class="btn primary" onclick="openCli()">＋ Novo cliente</button>
+    </div>
+    <div class="card" style="padding:0;overflow-x:auto"><table id="tabCli"></table></div>
+  </section>
+
+  <!-- FINANCEIRO -->
+  <section id="tab-financeiro" class="hide">
+    <div class="kpis" id="finKpis"></div>
+    <div class="card">
+      <h2>📅 Entrou por dia</h2>
+      <div style="overflow-x:auto"><table id="tabFinDia"></table></div>
+    </div>
+    <div class="card">
+      <h2>💳 Fiado a receber</h2>
+      <div id="finFiado"></div>
+    </div>
+  </section>
+
+  <div class="foot" id="foot">☁️ Salvo na nuvem</div>
+</div>
+
+<!-- MODAL PRODUTO -->
+<div class="overlay" id="prodOverlay"><div class="modal"><header><h3 id="prodTit">Novo produto</h3><button class="x" onclick="closeModal('prodOverlay')">×</button></header>
+<div class="body">
+  <input type="hidden" id="pId">
+  <div class="field"><label>Nome *</label><input id="pNome" placeholder="Ex: Botijão de gás P13"></div>
+  <div class="row2">
+    <div class="field"><label>Tipo</label><select id="pTipo"><option value="gas">Gás</option><option value="agua">Água</option><option value="outro">Outro</option></select></div>
+    <div class="field"><label>Controla vasilhame?</label><select id="pVas" onchange="prodVasToggle()"><option value="sim">Sim (cheio/vazio)</option><option value="nao">Não (produto comum)</option></select></div>
+  </div>
+  <div class="row2" id="pVasFields">
+    <div class="field"><label>Estoque de CHEIOS</label><input id="pCheio" type="number" min="0" value="0"></div>
+    <div class="field"><label>Estoque de VAZIOS (cascos)</label><input id="pVazio" type="number" min="0" value="0"></div>
+  </div>
+  <div class="field hide" id="pEstoqueComumWrap"><label>Estoque</label><input id="pEstoque" type="number" min="0" value="0"></div>
+  <div class="row3">
+    <div class="field"><label>Preço troca/recarga (R$)</label><input id="pPrecoTroca" type="number" step="0.01" min="0" placeholder="só o produto"></div>
+    <div class="field"><label>Preço completo (R$)</label><input id="pPrecoCompleto" type="number" step="0.01" min="0" placeholder="com vasilhame"></div>
+    <div class="field"><label>Custo (R$)</label><input id="pCusto" type="number" step="0.01" min="0" value="0"></div>
+  </div>
+  <div class="row3">
+    <div class="field"><label>Caução vasilhame (R$)</label><input id="pCaucao" type="number" step="0.01" min="0" value="0"></div>
+    <div class="field"><label>Estoque mínimo</label><input id="pMin" type="number" min="0" value="0"></div>
+    <div class="field"><label>SKU/código</label><input id="pSku"></div>
+  </div>
+  <div class="err" id="pErr"></div>
+</div>
+<footer><button class="btn danger" id="pDel" onclick="deleteProd()" style="display:none">Excluir</button><div style="flex:1"></div><button class="btn ghost" onclick="closeModal('prodOverlay')">Cancelar</button><button class="btn primary" onclick="saveProd()">Salvar</button></footer>
+</div></div>
+
+<!-- MODAL ENTRADA (recarga/compra) -->
+<div class="overlay" id="entradaOverlay"><div class="modal"><header><h3>📥 Dar entrada no estoque</h3><button class="x" onclick="closeModal('entradaOverlay')">×</button></header>
+<div class="body">
+  <p class="muted" style="font-size:12.5px;margin-top:0">Recarga: você leva os vazios na distribuidora e volta com cheios. Compra: entra cheio novo.</p>
+  <div class="field"><label>Produto</label><select id="enProd"></select></div>
+  <div class="field"><label>Tipo de entrada</label>
+    <select id="enTipo" onchange="entradaToggle()">
+      <option value="recarga">Recarga (troca vazios por cheios)</option>
+      <option value="compra">Compra de cheios novos</option>
+    </select>
+  </div>
+  <div class="row2">
+    <div class="field"><label>Quantidade</label><input id="enQty" type="number" min="1" value="1"></div>
+    <div class="field"><label>Custo unitário (R$)</label><input id="enCusto" type="number" step="0.01" min="0"></div>
+  </div>
+  <label class="pill" style="width:100%"><input type="checkbox" id="enCaixa" style="width:auto" checked> Lançar a compra como saída no caixa</label>
+  <div class="err" id="enErr"></div>
+</div>
+<footer><div style="flex:1"></div><button class="btn ghost" onclick="closeModal('entradaOverlay')">Cancelar</button><button class="btn primary" onclick="salvarEntrada()">Dar entrada</button></footer>
+</div></div>
+
+<!-- MODAL CLIENTE -->
+<div class="overlay" id="cliOverlay"><div class="modal"><header><h3 id="cliTit">Novo cliente</h3><button class="x" onclick="closeModal('cliOverlay')">×</button></header>
+<div class="body">
+  <input type="hidden" id="cId">
+  <div class="field"><label>Nome *</label><input id="cNome"></div>
+  <div class="row2">
+    <div class="field"><label>Telefone / WhatsApp</label><input id="cTel" placeholder="(65) 90000-0000"></div>
+    <div class="field"><label>Referência/Apelido</label><input id="cRef"></div>
+  </div>
+  <div class="field"><label>Endereço</label><input id="cEnd" placeholder="Rua, nº, bairro"></div>
+  <div class="field"><label>Observação</label><textarea id="cObs" rows="2"></textarea></div>
+  <div id="cInfo"></div>
+  <div class="err" id="cErr"></div>
+</div>
+<footer><button class="btn danger" id="cDel" onclick="deleteCli()" style="display:none">Excluir</button><div style="flex:1"></div><button class="btn ghost" onclick="closeModal('cliOverlay')">Cancelar</button><button class="btn primary" onclick="saveCli()">Salvar</button></footer>
+</div></div>
+
+<!-- MODAL VER VENDA -->
+<div class="overlay" id="vendaOverlay"><div class="modal"><header><h3>Detalhe da venda</h3><button class="x" onclick="closeModal('vendaOverlay')">×</button></header>
+<div class="body" id="vendaDet"></div>
+<footer><div style="flex:1"></div><button class="btn ghost" onclick="closeModal('vendaOverlay')">Fechar</button></footer>
+</div></div>
+
+<!-- MODAL CONFIG -->
+<div class="overlay" id="cfgOverlay"><div class="modal"><header><h3>⚙ Configurações</h3><button class="x" onclick="closeModal('cfgOverlay')">×</button></header>
+<div class="body">
+  <div class="field"><label>Nome do negócio</label><input id="cfgNome"></div>
+  <div class="row2">
+    <div class="field"><label>WhatsApp (pra vitrine)</label><input id="cfgWpp" placeholder="(65) 90000-0000"></div>
+    <div class="field"><label>Link da vitrine (slug)</label><input id="cfgSlug" placeholder="minha-revenda"></div>
+  </div>
+  <div class="field"><label>Chave PIX (opcional)</label><input id="cfgPix"></div>
+  <div class="err" id="cfgErr"></div>
+</div>
+<footer><button class="btn danger" onclick="sair()">🚪 Sair</button><div style="flex:1"></div><button class="btn ghost" onclick="closeModal('cfgOverlay')">Cancelar</button><button class="btn primary" onclick="saveConfig()">Salvar</button></footer>
+</div></div>
+
+<script>
+/* ===================== JL Água & Gás — Painel ===================== */
+const SUPABASE_URL='https://xgazzkhpxkbjrtvdblag.supabase.co';
+const SUPABASE_ANON='sb_publishable_MffsIo5pQbuYeBZhzeg9hQ_23uZK5zP';
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON, {auth:{storageKey:'jlgas-auth'}});
+let LOJA_ID=null, MEU_UID=null, DIAS_TESTE=0;
+let cart=[];
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const money=v=>'R$ '+(Number(v)||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const uid=()=>Math.random().toString(36).slice(2,10);
+const hojeISO=()=>{const x=new Date();return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');};
+const fmtData=s=>{if(!s)return '—';const d=new Date(s);return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();};
+const tel2wa=t=>{const n=(t||'').replace(/\D/g,'');return n.length>=10?'https://wa.me/55'+n:'';};
+
+let db = defaultDb();
+function defaultDb(){
+  return {brand:{name:'JL Água & Gás',sub:'Revenda de água e gás',cor:'#2b8bff',logo:'💧',slug:'',whatsapp:''},
+    config:{pix:''}, seeded:false,
+    produtos:[], clientes:[], vendas:[], compras:[], despesas:[], pedidos:[]};
+}
+function normalize(){
+  db.brand=db.brand||{}; db.config=db.config||{};
+  ['produtos','clientes','vendas','compras','despesas','pedidos'].forEach(k=>{if(!Array.isArray(db[k]))db[k]=[];});
+}
+function seed(){
+  db.produtos=[
+    {id:uid(),nome:'Botijão de gás P13',tipo:'gas',controlaVasilhame:true,cheio:20,vazio:8,custo:95,precoTroca:120,precoCompleto:290,caucao:170,minimo:5,sku:'P13'},
+    {id:uid(),nome:'Galão de água 20L',tipo:'agua',controlaVasilhame:true,cheio:30,vazio:15,custo:7,precoTroca:12,precoCompleto:45,caucao:33,minimo:8,sku:'AG20'},
+    {id:uid(),nome:'Água mineral 10L',tipo:'agua',controlaVasilhame:true,cheio:12,vazio:6,custo:5,precoTroca:8,precoCompleto:28,caucao:20,minimo:4,sku:'AG10'},
+    {id:uid(),nome:'Água 1,5L (fardo c/6)',tipo:'agua',controlaVasilhame:false,estoque:25,custo:9,precoTroca:18,precoCompleto:18,caucao:0,minimo:5,sku:'F15'}
+  ];
+  db.clientes=[
+    {id:uid(),nome:'Cliente Exemplo',tel:'(65) 90000-0000',end:'Rua A, 10 - Centro',obs:'Pode excluir.',saldoFiado:0,comodato:[],criadoEm:hojeISO()}
+  ];
+}
+
+/* ---------- auth / cloud ---------- */
+let saveTimer=null;
+function save(){ if(!LOJA_ID)return; clearTimeout(saveTimer); saveTimer=setTimeout(cloudSave,700); }
+async function cloudSave(){ if(!LOJA_ID)return; try{ await sb.from('gas_lojas').update({data:db,nome:db.brand.name,slug:db.brand.slug||null,updated_at:new Date().toISOString()}).eq('id',LOJA_ID);}catch(e){console.warn(e);} }
+async function sair(){ await sb.auth.signOut(); location.href='cadastro.html'; }
+
+async function loadCloud(){
+  const {data:sess}=await sb.auth.getSession();
+  if(!sess.session){ location.href='cadastro.html'; return; }
+  MEU_UID=sess.session.user.id;
+  let {data:rows}=await sb.from('gas_lojas').select('*').eq('owner_id',MEU_UID).limit(1);
+  let loja=rows&&rows[0];
+  if(!loja){ location.href='cadastro.html'; return; }
+  LOJA_ID=loja.id;
+  // trial 7 dias
+  const criado=loja.created_at?new Date(loja.created_at):null;
+  const fim=criado?new Date(criado.getTime()+7*864e5):null;
+  const rest=fim?(fim.getTime()-Date.now()):-1;
+  const pago=loja.ativo===true;
+  if(!pago && rest<=0){ bloqueio(); return; }
+  DIAS_TESTE = (!pago && rest>0)?Math.ceil(rest/864e5):0;
+  db = Object.assign(defaultDb(), loja.data||{});
+  normalize();
+  if(!db.seeded && db.produtos.length===0){ seed(); db.seeded=true; cloudSave(); }
+  aplicarBrand();
+  if(DIAS_TESTE>0) bannerTeste(DIAS_TESTE);
+  renderTudo();
+}
+function bloqueio(){
+  document.body.innerHTML='<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;font-family:Segoe UI,system-ui,Arial,sans-serif;background:#0d1117;color:#eef2f8"><div style="max-width:430px;background:#151b26;border:1px solid #252d3d;border-radius:18px;padding:30px;text-align:center"><div style="font-size:40px">🎁</div><h1 style="font-size:22px;margin:10px 0 6px">Seu teste grátis terminou</h1><p style="color:#9aa6bd;line-height:1.6">Seus dados estão salvos. Pra continuar usando, fale com a gente que liberamos sua assinatura.</p><a href="https://wa.me/5565993439523" target="_blank" style="display:block;margin-top:18px;background:linear-gradient(135deg,#2b8bff,#5ab0ff);color:#fff;text-decoration:none;font-weight:800;padding:14px;border-radius:12px">Assinar / Falar no WhatsApp</a><a onclick="sair()" style="display:inline-block;margin-top:14px;color:#9aa6bd;font-size:13px;cursor:pointer">Sair</a></div></div>';
+}
+function bannerTeste(d){
+  const bar=document.createElement('div');
+  bar.style.cssText='background:linear-gradient(135deg,#2b8bff,#5ab0ff);color:#fff;padding:10px 14px;border-radius:12px;margin-bottom:14px;font-size:13.5px;font-weight:700';
+  bar.innerHTML='🎁 Teste grátis — faltam <b>'+d+'</b> dia'+(d>1?'s':'')+'.';
+  const w=document.querySelector('.wrap'); w.insertBefore(bar,w.children[1]);
+}
+function aplicarBrand(){
+  $('brandName').textContent=db.brand.name||'JL Água & Gás';
+  $('brandSub').textContent=db.brand.sub||'Revenda de água e gás';
+  if(db.brand.logo)$('brandLogo').textContent=db.brand.logo;
+  document.title=(db.brand.name||'JL Água & Gás')+' — Painel';
+}
+
+/* ---------- navegação ---------- */
+function setTab(t){
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));
+  ['painel','produtos','venda','vendas','entregas','clientes','financeiro'].forEach(x=>$('tab-'+x).classList.toggle('hide',x!==t));
+  if(t==='painel')renderPainel();
+  if(t==='produtos')renderProdutos();
+  if(t==='venda')pdvInit();
+  if(t==='vendas')renderVendas();
+  if(t==='entregas')renderEntregas();
+  if(t==='clientes')renderClientes();
+  if(t==='financeiro')renderFinanceiro();
+}
+function renderTudo(){ renderPainel(); }
+function showModal(id){$(id).classList.add('show');}
+function closeModal(id){$(id).classList.remove('show');}
+
+/* ---------- helpers de produto ---------- */
+function prodById(id){return db.produtos.find(p=>p.id===id);}
+function cliById(id){return db.clientes.find(c=>c.id===id);}
+function estoqueDe(p){return p.controlaVasilhame?(Number(p.cheio)||0):(Number(p.estoque)||0);}
+function estoqueBaixo(p){const min=Number(p.minimo)||0;return min>0 && estoqueDe(p)<=min;}
+function tipoChip(p){return p.tipo==='gas'?'<span class="chip g">gás</span>':p.tipo==='agua'?'<span class="chip a">água</span>':'<span class="chip">outro</span>';}
+
+/* ===================== PAINEL ===================== */
+function renderPainel(){
+  const cheios=db.produtos.reduce((a,p)=>a+(p.controlaVasilhame?(Number(p.cheio)||0):0),0);
+  const vazios=db.produtos.reduce((a,p)=>a+(p.controlaVasilhame?(Number(p.vazio)||0):0),0);
+  const comodato=db.clientes.reduce((a,c)=>a+((c.comodato||[]).reduce((s,x)=>s+(Number(x.qty)||0),0)),0);
+  const fiado=db.clientes.reduce((a,c)=>a+(Number(c.saldoFiado)||0),0);
+  const hoje=hojeISO();
+  const vHoje=db.vendas.filter(v=>(v.data||'').slice(0,10)===hoje);
+  const recHoje=vHoje.filter(v=>v.pagamento!=='Fiado').reduce((a,v)=>a+(Number(v.total)||0),0);
+  const baixos=db.produtos.filter(estoqueBaixo);
+  const entregasPend=db.vendas.filter(v=>v.entrega && v.entregaStatus!=='concluida').length;
+  const K=(n,l,c)=>`<div class="kpi"><div class="bar" style="background:${c||'var(--brand)'}"></div><div class="n">${n}</div><div class="l">${l}</div></div>`;
+  $('painelKpis').innerHTML=[
+    K(cheios,'Cheios em estoque','var(--green)'),
+    K(vazios,'Vazios (cascos) com você','var(--brand)'),
+    K(comodato,'Vasilhames com clientes (comodato)','var(--amber)'),
+    K(money(recHoje),'Recebido hoje','var(--green)'),
+    K(money(fiado),'Fiado a receber',fiado>0?'var(--red)':'var(--brand)'),
+    K(entregasPend,'Entregas pendentes',entregasPend?'var(--amber)':'var(--brand)')
+  ].join('');
+  // vasilhame por produto
+  const vas=db.produtos.filter(p=>p.controlaVasilhame);
+  $('painelVasilhame').innerHTML = vas.length
+    ? `<div style="overflow-x:auto"><table><thead><tr><th>Produto</th><th class="center">Cheios</th><th class="center">Vazios</th><th class="center hide-sm">Total cascos</th></tr></thead><tbody>`
+      +vas.map(p=>`<tr><td>${tipoChip(p)} <b>${esc(p.nome)}</b></td><td class="center"><b style="color:var(--green)">${Number(p.cheio)||0}</b></td><td class="center">${Number(p.vazio)||0}</td><td class="center hide-sm">${(Number(p.cheio)||0)+(Number(p.vazio)||0)}</td></tr>`).join('')
+      +`</tbody></table></div>`
+    : '<div class="empty">Cadastre produtos com vasilhame pra ver o controle de cascos.</div>';
+  $('painelBaixo').innerHTML = baixos.length
+    ? baixos.map(p=>`<div class="pill" style="margin:4px 6px 4px 0"><b>${esc(p.nome)}</b> — ${estoqueDe(p)} em estoque (mín ${Number(p.minimo)||0})</div>`).join('')
+    : '<div class="empty">Tudo acima do mínimo. 👍</div>';
+}
+
+/* ===================== PRODUTOS ===================== */
+function renderProdutos(){
+  const q=($('qProd').value||'').toLowerCase();
+  const list=db.produtos.filter(p=>!q||(p.nome+' '+(p.sku||'')).toLowerCase().includes(q));
+  $('tabProd').innerHTML=`<thead><tr><th>Produto</th><th class="center">Estoque</th><th class="right hide-sm">Troca</th><th class="right hide-sm">Completo</th><th class="right">Ações</th></tr></thead><tbody>`
+    +(list.length?list.map(p=>{
+      const estCol=p.controlaVasilhame
+        ? `<span class="${estoqueBaixo(p)?'':''}" style="color:var(--green);font-weight:700">${Number(p.cheio)||0} cheios</span> <span class="muted">/ ${Number(p.vazio)||0} vazios</span>${estoqueBaixo(p)?' ⚠️':''}`
+        : `${Number(p.estoque)||0}${estoqueBaixo(p)?' ⚠️':''}`;
+      return `<tr>
+        <td>${tipoChip(p)} <b>${esc(p.nome)}</b>${p.sku?` <span class="chip">${esc(p.sku)}</span>`:''}${p.controlaVasilhame?'':' <span class="chip">s/ vasilhame</span>'}</td>
+        <td class="center">${estCol}</td>
+        <td class="right hide-sm">${p.precoTroca?money(p.precoTroca):'—'}</td>
+        <td class="right hide-sm">${p.precoCompleto?money(p.precoCompleto):'—'}</td>
+        <td class="right"><button class="btn sm ghost" onclick="openProd('${p.id}')">✎ Editar</button></td>
+      </tr>`;
+    }).join(''):`<tr><td colspan="5"><div class="empty">Nenhum produto. Clique em ＋ Novo produto.</div></td></tr>`)
+    +`</tbody>`;
+}
+function prodVasToggle(){
+  const vas=$('pVas').value==='sim';
+  $('pVasFields').classList.toggle('hide',!vas);
+  $('pEstoqueComumWrap').classList.toggle('hide',vas);
+}
+function openProd(id){
+  const p=id?prodById(id):null;
+  $('prodTit').textContent=p?'Editar produto':'Novo produto';
+  $('pId').value=p?p.id:''; $('pNome').value=p?p.nome:''; $('pTipo').value=p?(p.tipo||'gas'):'gas';
+  $('pVas').value=(p?(p.controlaVasilhame!==false):true)?'sim':'nao';
+  $('pCheio').value=p?(p.cheio??0):0; $('pVazio').value=p?(p.vazio??0):0; $('pEstoque').value=p?(p.estoque??0):0;
+  $('pPrecoTroca').value=p?(p.precoTroca??''):''; $('pPrecoCompleto').value=p?(p.precoCompleto??''):'';
+  $('pCusto').value=p?(p.custo??0):0; $('pCaucao').value=p?(p.caucao??0):0; $('pMin').value=p?(p.minimo??0):0; $('pSku').value=p?(p.sku||''):'';
+  $('pErr').textContent=''; $('pDel').style.display=p?'inline-block':'none';
+  prodVasToggle(); showModal('prodOverlay');
+}
+function saveProd(){
+  const nome=$('pNome').value.trim(); if(!nome){$('pErr').textContent='Informe o nome.';return;}
+  const vas=$('pVas').value==='sim';
+  const id=$('pId').value;
+  const obj={id:id||uid(),nome,tipo:$('pTipo').value,controlaVasilhame:vas,
+    cheio:vas?(parseInt($('pCheio').value)||0):0, vazio:vas?(parseInt($('pVazio').value)||0):0,
+    estoque:vas?0:(parseInt($('pEstoque').value)||0),
+    precoTroca:parseFloat($('pPrecoTroca').value)||0, precoCompleto:parseFloat($('pPrecoCompleto').value)||0,
+    custo:parseFloat($('pCusto').value)||0, caucao:parseFloat($('pCaucao').value)||0,
+    minimo:parseInt($('pMin').value)||0, sku:$('pSku').value.trim()};
+  const i=db.produtos.findIndex(x=>x.id===obj.id);
+  if(i>=0){obj.foto=db.produtos[i].foto; db.produtos[i]=obj;} else db.produtos.push(obj);
+  save(); closeModal('prodOverlay'); renderProdutos(); renderPainel();
+}
+function deleteProd(){
+  const id=$('pId').value; if(!id)return;
+  if(!confirm('Excluir este produto? Não afeta vendas já registradas.'))return;
+  db.produtos=db.produtos.filter(p=>p.id!==id); save(); closeModal('prodOverlay'); renderProdutos(); renderPainel();
+}
+
+/* ---------- entrada de estoque (recarga/compra) ---------- */
+function openEntrada(){
+  if(!db.produtos.length){alert('Cadastre um produto primeiro.');return;}
+  $('enProd').innerHTML=db.produtos.map(p=>`<option value="${p.id}">${esc(p.nome)}</option>`).join('');
+  $('enQty').value=1; $('enCusto').value=''; $('enErr').textContent=''; entradaToggle(); showModal('entradaOverlay');
+}
+function entradaToggle(){
+  const p=prodById($('enProd').value);
+  // recarga só faz sentido com vasilhame
+}
+function salvarEntrada(){
+  const p=prodById($('enProd').value); if(!p){$('enErr').textContent='Selecione o produto.';return;}
+  const qty=parseInt($('enQty').value)||0; if(qty<=0){$('enErr').textContent='Quantidade inválida.';return;}
+  const custo=parseFloat($('enCusto').value)||0; const tipo=$('enTipo').value;
+  if(p.controlaVasilhame){
+    if(tipo==='recarga'){
+      // leva vazios, volta cheios: precisa ter vazios suficientes (aviso, não bloqueio)
+      p.vazio=Math.max(0,(Number(p.vazio)||0)-qty);
+      p.cheio=(Number(p.cheio)||0)+qty;
+    }else{ // compra de cheios novos
+      p.cheio=(Number(p.cheio)||0)+qty;
+    }
+  }else{
+    p.estoque=(Number(p.estoque)||0)+qty;
+  }
+  if(custo>0) p.custo=custo;
+  db.compras.push({id:uid(),data:new Date().toISOString(),produtoId:p.id,produtoNome:p.nome,tipo,qty,custoUnit:custo,total:custo*qty});
+  if($('enCaixa').checked && custo>0){ db.despesas.push({id:uid(),data:hojeISO(),descricao:'Compra/recarga: '+p.nome+' x'+qty,categoria:'Estoque',valor:custo*qty}); }
+  save(); closeModal('entradaOverlay'); renderProdutos(); renderPainel();
+}
+
+/* ===================== PDV / NOVA VENDA ===================== */
+function pdvInit(){
+  cart=[];
+  $('pdvCliente').innerHTML='<option value="">— sem cliente / consumidor —</option>'+db.clientes.map(c=>`<option value="${c.id}">${esc(c.nome)}</option>`).join('');
+  $('pdvQ').value=''; $('pdvDesc').value=0; $('pdvTaxa').value=0; $('pdvPag').value='Dinheiro';
+  if($('pdvEntrega'))$('pdvEntrega').checked=false;
+  $('pdvResultados').innerHTML=''; pdvRender();
+}
+function pdvBusca(){
+  const q=($('pdvQ').value||'').toLowerCase();
+  const list=db.produtos.filter(p=>!q||(p.nome+' '+(p.sku||'')).toLowerCase().includes(q)).slice(0,30);
+  $('pdvResultados').innerHTML=list.length?list.map(p=>{
+    const est=estoqueDe(p);
+    return `<div class="cartitem">
+      <div style="flex:1">${tipoChip(p)} <b>${esc(p.nome)}</b> <span class="muted">(${est} disp.)</span><br>
+        <span class="muted" style="font-size:12px">troca ${p.precoTroca?money(p.precoTroca):'—'} · completo ${p.precoCompleto?money(p.precoCompleto):'—'}</span></div>
+      ${p.controlaVasilhame
+        ? `<button class="btn sm" onclick="addItem('${p.id}','troca')">+ troca</button> <button class="btn sm" onclick="addItem('${p.id}','completo')">+ completo</button>`
+        : `<button class="btn sm primary" onclick="addItem('${p.id}','comum')">+ add</button>`}
+    </div>`;
+  }).join(''):'<div class="empty">Nenhum produto encontrado.</div>';
+}
+function addItem(pid,modo){
+  const p=prodById(pid); if(!p)return;
+  const preco = modo==='completo'?(Number(p.precoCompleto)||0):(Number(p.precoTroca)||0);
+  const ex=cart.find(c=>c.id===pid && c.modo===modo);
+  if(ex)ex.qty++; else cart.push({id:pid,nome:p.nome,modo,preco,qty:1,controlaVasilhame:!!p.controlaVasilhame});
+  pdvRender();
+}
+function chQty(i,d){ cart[i].qty+=d; if(cart[i].qty<=0)cart.splice(i,1); pdvRender(); }
+function chPreco(i,v){ cart[i].preco=parseFloat(v)||0; pdvTotais(); }
+function pdvRender(){
+  $('pdvEntregaBox').classList.toggle('hide',!($('pdvEntrega')&&$('pdvEntrega').checked));
+  if(!cart.length){ $('pdvCart').innerHTML='<div class="empty">Nenhum item ainda.</div>'; pdvTotais(); return; }
+  $('pdvCart').innerHTML=cart.map((c,i)=>`<div class="cartitem">
+    <div style="flex:1"><b>${esc(c.nome)}</b> ${c.modo==='troca'?'<span class="tag troca">troca</span>':c.modo==='completo'?'<span class="tag completo">completo</span>':''}<br>
+      <span class="muted" style="font-size:12px">R$ </span><input type="number" step="0.01" value="${c.preco}" onchange="chPreco(${i},this.value)" style="width:90px;display:inline-block;padding:4px 6px"> <span class="muted">x ${c.qty}</span></div>
+    <button class="btn sm ghost" onclick="chQty(${i},-1)">−</button>
+    <button class="btn sm ghost" onclick="chQty(${i},1)">＋</button>
+  </div>`).join('');
+  pdvTotais();
+}
+function calcTotais(){
+  const sub=cart.reduce((a,c)=>a+c.preco*c.qty,0);
+  const desc=parseFloat($('pdvDesc').value)||0;
+  const taxa=($('pdvEntrega')&&$('pdvEntrega').checked)?(parseFloat($('pdvTaxa').value)||0):0;
+  return {sub,desc,taxa,total:Math.max(0,sub-desc+taxa)};
+}
+function pdvTotais(){
+  const t=calcTotais();
+  const fiado=$('pdvPag').value==='Fiado';
+  $('pdvTotais').innerHTML=`<div style="font-size:13.5px;line-height:1.9">
+    Subtotal: <b>${money(t.sub)}</b>${t.desc?` · desconto ${money(t.desc)}`:''}${t.taxa?` · entrega ${money(t.taxa)}`:''}<br>
+    <span style="font-size:19px;font-weight:800">Total: ${money(t.total)}</span> ${fiado?'<span class="chip y">vai pro fiado</span>':''}</div>`;
+}
+async function finalizarVenda(){
+  const e=$('pdvErr'); e.textContent='';
+  if(!cart.length){e.textContent='Adicione ao menos um item.';return;}
+  for(const c of cart){const p=prodById(c.id); if(!p||estoqueDe(p)<c.qty){e.textContent='Estoque insuficiente de '+c.nome;return;}}
+  const pag=$('pdvPag').value;
+  const cliId=$('pdvCliente').value;
+  if(pag==='Fiado' && !cliId){e.textContent='Pra vender fiado, selecione o cliente.';return;}
+  const temCompleto=cart.some(c=>c.modo==='completo');
+  if(temCompleto && !cliId){ if(!confirm('Tem item "completo" (vasilhame vai com o cliente) sem cliente selecionado — não vou controlar o comodato. Continuar assim?'))return; }
+  const ent=$('pdvEntrega')&&$('pdvEntrega').checked;
+  if(ent && !($('pdvEndereco').value||'').trim()){e.textContent='Informe o endereço de entrega.';return;}
+  const t=calcTotais();
+  // movimenta estoque + vasilhame + comodato
+  cart.forEach(c=>{
+    const p=prodById(c.id); if(!p)return;
+    if(p.controlaVasilhame){
+      p.cheio=Math.max(0,(Number(p.cheio)||0)-c.qty);
+      if(c.modo==='troca'){ p.vazio=(Number(p.vazio)||0)+c.qty; } // cliente devolveu o vazio
+      else if(c.modo==='completo' && cliId){ addComodato(cliId,p,c.qty); } // vasilhame foi com o cliente
+    }else{ p.estoque=Math.max(0,(Number(p.estoque)||0)-c.qty); }
+  });
+  const venda={id:uid(),data:new Date().toISOString(),itens:cart.map(c=>({id:c.id,nome:c.nome,modo:c.modo,preco:c.preco,qty:c.qty})),
+    subtotal:t.sub,desconto:t.desc,taxa:t.taxa,total:t.total,pagamento:pag,
+    clienteId:cliId||null, clienteNome:cliId?(cliById(cliId)||{}).nome:'',
+    entrega:ent, entregaStatus:ent?'pendente':null, entregador:ent?$('pdvEntregador').value.trim():'', endereco:ent?$('pdvEndereco').value.trim():''};
+  db.vendas.unshift(venda);
+  if(pag==='Fiado' && cliId){ const c=cliById(cliId); c.saldoFiado=(Number(c.saldoFiado)||0)+t.total; }
+  save();
+  e.textContent=''; alert('✅ Venda registrada! '+money(t.total)+(pag==='Fiado'?' (lançado no fiado)':''));
+  cart=[]; pdvInit(); renderPainel();
+}
+function addComodato(cliId,p,qty){
+  const c=cliById(cliId); if(!c)return; c.comodato=c.comodato||[];
+  const ex=c.comodato.find(x=>x.produtoId===p.id);
+  if(ex)ex.qty=(Number(ex.qty)||0)+qty; else c.comodato.push({produtoId:p.id,nome:p.nome,qty});
+}
+
+/* ===================== VENDAS ===================== */
+function renderVendas(){
+  const q=($('qVendas').value||'').toLowerCase();
+  const list=db.vendas.filter(v=>!q||(v.clienteNome||'').toLowerCase().includes(q));
+  const hoje=hojeISO();
+  const totHoje=db.vendas.filter(v=>(v.data||'').slice(0,10)===hoje).reduce((a,v)=>a+(Number(v.total)||0),0);
+  $('vendasResumo').innerHTML=`Hoje: <b>${money(totHoje)}</b> · ${db.vendas.length} venda(s) no total`;
+  $('tabVendas').innerHTML=`<thead><tr><th>Data</th><th>Cliente</th><th class="hide-sm">Itens</th><th class="right">Total</th><th>Pag.</th><th></th></tr></thead><tbody>`
+    +(list.length?list.map(v=>`<tr>
+      <td>${fmtData(v.data)}</td>
+      <td>${esc(v.clienteNome||'Consumidor')}${v.entrega?' 🚚':''}</td>
+      <td class="hide-sm">${(v.itens||[]).reduce((a,i)=>a+(Number(i.qty)||0),0)} un.</td>
+      <td class="right"><b>${money(v.total)}</b></td>
+      <td>${v.pagamento==='Fiado'?'<span class="chip y">Fiado</span>':esc(v.pagamento||'—')}</td>
+      <td class="right"><button class="btn sm ghost" onclick="verVenda('${v.id}')">ver</button></td>
+    </tr>`).join(''):`<tr><td colspan="6"><div class="empty">Nenhuma venda ainda.</div></td></tr>`)
+    +`</tbody>`;
+}
+function verVenda(id){
+  const v=db.vendas.find(x=>x.id===id); if(!v)return;
+  $('vendaDet').innerHTML=`
+    <p><b>${esc(v.clienteNome||'Consumidor')}</b> · ${fmtData(v.data)} · ${esc(v.pagamento)}</p>
+    <table><thead><tr><th>Item</th><th>Tipo</th><th class="center">Qtd</th><th class="right">Preço</th></tr></thead><tbody>
+    ${(v.itens||[]).map(i=>`<tr><td>${esc(i.nome)}</td><td>${i.modo==='troca'?'<span class="tag troca">troca</span>':i.modo==='completo'?'<span class="tag completo">completo</span>':'—'}</td><td class="center">${i.qty}</td><td class="right">${money(i.preco)}</td></tr>`).join('')}
+    </tbody></table>
+    <p style="margin-top:12px">Subtotal ${money(v.subtotal)}${v.desconto?` · desc ${money(v.desconto)}`:''}${v.taxa?` · entrega ${money(v.taxa)}`:''}<br><b style="font-size:17px">Total ${money(v.total)}</b></p>
+    ${v.entrega?`<p class="muted">🚚 Entrega: ${esc(v.endereco||'')} ${v.entregador?('· '+esc(v.entregador)):''} · ${v.entregaStatus==='concluida'?'✅ concluída':'⏳ pendente'}</p>`:''}`;
+  showModal('vendaOverlay');
+}
+
+/* ===================== ENTREGAS ===================== */
+function renderEntregas(){
+  const pend=db.vendas.filter(v=>v.entrega && v.entregaStatus!=='concluida');
+  const feitas=db.vendas.filter(v=>v.entrega && v.entregaStatus==='concluida').slice(0,20);
+  const card=(v,done)=>`<div class="card" style="margin-bottom:10px">
+    <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
+      <div><b>${esc(v.clienteNome||'Consumidor')}</b> · ${money(v.total)} <span class="chip">${esc(v.pagamento)}</span><br>
+        <span class="muted">📍 ${esc(v.endereco||'—')}${v.entregador?(' · 🧑‍🔧 '+esc(v.entregador)):''}</span><br>
+        <span class="muted" style="font-size:12px">${(v.itens||[]).map(i=>esc(i.nome)+' x'+i.qty).join(', ')}</span></div>
+      <div style="text-align:right">
+        ${tel2wa(v.endereco)?'':''}
+        ${done?'<span class="chip g">✅ concluída</span>':`<button class="btn sm green" onclick="concluirEntrega('${v.id}')">✓ Concluir</button>`}
+      </div>
+    </div></div>`;
+  $('entregasBox').innerHTML=`<h2>⏳ Pendentes (${pend.length})</h2>`
+    +(pend.length?pend.map(v=>card(v,false)).join(''):'<div class="empty">Nenhuma entrega pendente. 👍</div>')
+    +`<h2 style="margin-top:18px">✅ Últimas concluídas</h2>`
+    +(feitas.length?feitas.map(v=>card(v,true)).join(''):'<div class="empty">—</div>');
+}
+function concluirEntrega(id){
+  const v=db.vendas.find(x=>x.id===id); if(!v)return;
+  v.entregaStatus='concluida'; save(); renderEntregas(); renderPainel();
+}
+
+/* ===================== CLIENTES ===================== */
+function renderClientes(){
+  const q=($('qCli').value||'').toLowerCase();
+  const list=db.clientes.filter(c=>!q||(c.nome+' '+(c.tel||'')).toLowerCase().includes(q));
+  $('tabCli').innerHTML=`<thead><tr><th>Cliente</th><th class="hide-sm">Telefone</th><th class="center">Comodato</th><th class="right">Fiado</th><th class="right">Ações</th></tr></thead><tbody>`
+    +(list.length?list.map(c=>{
+      const como=(c.comodato||[]).reduce((a,x)=>a+(Number(x.qty)||0),0);
+      const fi=Number(c.saldoFiado)||0;
+      return `<tr>
+        <td><b>${esc(c.nome)}</b>${c.end?`<br><span class="muted" style="font-size:12px">${esc(c.end)}</span>`:''}</td>
+        <td class="hide-sm">${c.tel?`<a class="lnk" href="${tel2wa(c.tel)}" target="_blank">${esc(c.tel)}</a>`:'—'}</td>
+        <td class="center">${como?`<span class="chip y">${como} vasilhame(s)</span>`:'—'}</td>
+        <td class="right">${fi>0?`<b style="color:var(--red)">${money(fi)}</b>`:'<span class="muted">—</span>'}</td>
+        <td class="right">${fi>0?`<button class="btn sm green" onclick="receberFiado('${c.id}')">💰 Receber</button> `:''}<button class="btn sm ghost" onclick="openCli('${c.id}')">✎</button></td>
+      </tr>`;
+    }).join(''):`<tr><td colspan="5"><div class="empty">Nenhum cliente.</div></td></tr>`)
+    +`</tbody>`;
+}
+function openCli(id){
+  const c=id?cliById(id):null;
+  $('cliTit').textContent=c?'Editar cliente':'Novo cliente';
+  $('cId').value=c?c.id:''; $('cNome').value=c?c.nome:''; $('cTel').value=c?(c.tel||''):''; $('cRef').value=c?(c.ref||''):'';
+  $('cEnd').value=c?(c.end||''):''; $('cObs').value=c?(c.obs||''):''; $('cErr').textContent='';
+  $('cDel').style.display=c?'inline-block':'none';
+  let info='';
+  if(c){
+    const como=(c.comodato||[]).filter(x=>(Number(x.qty)||0)>0);
+    if(como.length)info+=`<div class="card" style="margin:0 0 10px"><b>🔁 Vasilhames com o cliente:</b><br>${como.map(x=>`${esc(x.nome)}: <b>${x.qty}</b> <button class="btn sm ghost" onclick="devolverComodato('${c.id}','${x.produtoId}')">devolveu 1</button>`).join('<br>')}</div>`;
+    if((Number(c.saldoFiado)||0)>0)info+=`<div class="card" style="margin:0 0 10px">💳 Fiado em aberto: <b style="color:var(--red)">${money(c.saldoFiado)}</b></div>`;
+  }
+  $('cInfo').innerHTML=info; showModal('cliOverlay');
+}
+function saveCli(){
+  const nome=$('cNome').value.trim(); if(!nome){$('cErr').textContent='Informe o nome.';return;}
+  const id=$('cId').value;
+  if(id){ const c=cliById(id); Object.assign(c,{nome,tel:$('cTel').value.trim(),ref:$('cRef').value.trim(),end:$('cEnd').value.trim(),obs:$('cObs').value.trim()}); }
+  else db.clientes.push({id:uid(),nome,tel:$('cTel').value.trim(),ref:$('cRef').value.trim(),end:$('cEnd').value.trim(),obs:$('cObs').value.trim(),saldoFiado:0,comodato:[],criadoEm:hojeISO()});
+  save(); closeModal('cliOverlay'); renderClientes(); renderPainel();
+}
+function deleteCli(){
+  const id=$('cId').value; if(!id)return;
+  const c=cliById(id);
+  if((Number(c.saldoFiado)||0)>0 && !confirm('Este cliente tem fiado em aberto. Excluir mesmo assim?'))return;
+  if(!confirm('Excluir este cliente?'))return;
+  db.clientes=db.clientes.filter(x=>x.id!==id); save(); closeModal('cliOverlay'); renderClientes(); renderPainel();
+}
+function devolverComodato(cliId,pid){
+  const c=cliById(cliId); const item=(c.comodato||[]).find(x=>x.produtoId===pid); if(!item)return;
+  item.qty=Math.max(0,(Number(item.qty)||0)-1);
+  const p=prodById(pid); if(p&&p.controlaVasilhame)p.vazio=(Number(p.vazio)||0)+1; // vasilhame volta como vazio
+  c.comodato=c.comodato.filter(x=>(Number(x.qty)||0)>0);
+  save(); openCli(cliId); renderClientes(); renderPainel();
+}
+function receberFiado(id){
+  const c=cliById(id); if(!c)return;
+  const saldo=Number(c.saldoFiado)||0;
+  const resp=prompt(`Receber fiado de ${c.nome}.\nSaldo atual: ${money(saldo)}\n\nQuanto recebeu agora? (R$)`, saldo.toFixed(2).replace('.',','));
+  if(resp===null)return;
+  const val=parseFloat(String(resp).replace(/\./g,'').replace(',','.'))||0;
+  if(val<=0)return;
+  c.saldoFiado=Math.max(0,saldo-val);
+  db.vendas.unshift({id:uid(),data:new Date().toISOString(),itens:[],subtotal:val,desconto:0,taxa:0,total:val,pagamento:'Recebimento fiado',clienteId:c.id,clienteNome:c.nome,entrega:false,recebimentoFiado:true});
+  save(); renderClientes(); renderPainel();
+  alert('✅ Recebido '+money(val)+'. Saldo agora: '+money(c.saldoFiado));
+}
+
+/* ===================== FINANCEIRO ===================== */
+function renderFinanceiro(){
+  const hoje=hojeISO(); const mes=hoje.slice(0,7);
+  const recebiveis=v=>v.pagamento!=='Fiado'; // fiado só conta quando recebido
+  const recHoje=db.vendas.filter(v=>(v.data||'').slice(0,10)===hoje && recebiveis(v)).reduce((a,v)=>a+(Number(v.total)||0),0);
+  const recMes=db.vendas.filter(v=>(v.data||'').slice(0,7)===mes && recebiveis(v)).reduce((a,v)=>a+(Number(v.total)||0),0);
+  const despMes=db.despesas.filter(d=>(d.data||'').slice(0,7)===mes).reduce((a,d)=>a+(Number(d.valor)||0),0);
+  const fiado=db.clientes.reduce((a,c)=>a+(Number(c.saldoFiado)||0),0);
+  const K=(n,l,c)=>`<div class="kpi"><div class="bar" style="background:${c||'var(--brand)'}"></div><div class="n" style="font-size:22px">${n}</div><div class="l">${l}</div></div>`;
+  $('finKpis').innerHTML=[
+    K(money(recHoje),'Entrou hoje','var(--green)'),
+    K(money(recMes),'Entrou no mês','var(--green)'),
+    K(money(despMes),'Saídas no mês','var(--red)'),
+    K(money(fiado),'Fiado a receber',fiado>0?'var(--amber)':'var(--brand)')
+  ].join('');
+  // por dia
+  const porDia={};
+  db.vendas.filter(recebiveis).forEach(v=>{const d=(v.data||'').slice(0,10);if(!d)return;porDia[d]=(porDia[d]||0)+(Number(v.total)||0);});
+  const dias=Object.keys(porDia).sort().reverse().slice(0,30);
+  $('tabFinDia').innerHTML=`<thead><tr><th>Dia</th><th class="right">Entrou</th></tr></thead><tbody>`
+    +(dias.length?dias.map(d=>`<tr><td>${fmtData(d)}</td><td class="right"><b>${money(porDia[d])}</b></td></tr>`).join(''):`<tr><td colspan="2"><div class="empty">Sem entradas ainda.</div></td></tr>`)
+    +`</tbody>`;
+  const comFiado=db.clientes.filter(c=>(Number(c.saldoFiado)||0)>0);
+  $('finFiado').innerHTML=comFiado.length
+    ? comFiado.map(c=>`<div class="cartitem"><div style="flex:1"><b>${esc(c.nome)}</b> ${c.tel?`<a class="lnk" href="${tel2wa(c.tel)}" target="_blank">cobrar</a>`:''}</div><b style="color:var(--red)">${money(c.saldoFiado)}</b> <button class="btn sm green" onclick="receberFiado('${c.id}')">receber</button></div>`).join('')
+    : '<div class="empty">Ninguém devendo. 👍</div>';
+}
+
+/* ---------- config ---------- */
+function openConfig(){
+  $('cfgNome').value=db.brand.name||''; $('cfgWpp').value=db.brand.whatsapp||''; $('cfgSlug').value=db.brand.slug||'';
+  $('cfgPix').value=(db.config&&db.config.pix)||''; $('cfgErr').textContent=''; showModal('cfgOverlay');
+}
+function saveConfig(){
+  db.brand.name=$('cfgNome').value.trim()||'JL Água & Gás';
+  db.brand.whatsapp=$('cfgWpp').value.trim();
+  db.brand.slug=$('cfgSlug').value.trim().toLowerCase().replace(/[^a-z0-9-]/g,'-').replace(/-+/g,'-');
+  db.config.pix=$('cfgPix').value.trim();
+  save(); aplicarBrand(); closeModal('cfgOverlay');
+}
+
+/* ---------- init ---------- */
+loadCloud();
+</script>
+</body>
+</html>
